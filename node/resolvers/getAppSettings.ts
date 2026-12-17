@@ -19,9 +19,15 @@ export async function getAppSettings(
   }
 
   try {
-    //const settings = await apps.getAppSettings(appId)
-    return apps.getAppSettings(appId)
+    const settings = ((await apps.getAppSettings(appId)) ?? {}) as GetAppSettings
 
+    // The VTEX app key/token are only used server side; the admin reads them
+    // from goidiniSettings, so they are never sent to the browser from here.
+    return {
+      ...settings,
+      appKey: null as unknown as string,
+      appToken: null as unknown as string,
+    }
   } catch (error) {
 
     throw new Error(error.message)

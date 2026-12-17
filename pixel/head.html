@@ -1,8 +1,8 @@
 <script>
   (function() {
-    // Settings are rendered into this template without escaping. Values are
-    // validated on save (node/resolvers/appSettings.ts); here they are checked
-    // again and only used when they match the expected format.
+    // The VTEX pixel builder URL-encodes the settings values, so they cannot
+    // break out of the string literals below. Values are also validated on save
+    // (node/utils/settingsValidation.ts) and checked again here before use.
     var active = "{{settings.pixelActive}}";
     var clientId = "{{settings.clientId}}";
     var listId = "{{settings.listId}}";
@@ -17,9 +17,11 @@
     if (active && isId.test(clientId)) {
       var _mtm = window._mtm = window._mtm || [];
       _mtm.push({'mtm.startTime': (new Date().getTime()), 'event': 'mtm.Start'});
-      var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
-      g.async=true; g.src='https://egoi.site/'+encodeURIComponent(clientId)+'_'+encodeURIComponent(domain)+'.js';
-      s.parentNode.insertBefore(g,s); 
+      if (domain) {
+        var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+        g.async=true; g.src='https://egoi.site/'+encodeURIComponent(clientId)+'_'+encodeURIComponent(domain)+'.js';
+        s.parentNode.insertBefore(g,s);
+      }
 
 
       var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
