@@ -1,18 +1,33 @@
 <script>
   (function() {
+    // The VTEX pixel builder URL-encodes the settings values, so they cannot
+    // break out of the string literals below. Values are also validated on save
+    // (node/utils/settingsValidation.ts) and checked again here before use.
     var active = "{{settings.pixelActive}}";
-    if (active) {
+    var clientId = "{{settings.clientId}}";
+    var listId = "{{settings.listId}}";
+    var domain = "{{settings.domain}}";
+
+    var isId = /^[0-9]{1,12}$/;
+    var isHost = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/i;
+
+    if (!isId.test(listId)) { listId = ''; }
+    if (!isHost.test(domain)) { domain = ''; }
+
+    if (active && isId.test(clientId)) {
       var _mtm = window._mtm = window._mtm || [];
       _mtm.push({'mtm.startTime': (new Date().getTime()), 'event': 'mtm.Start'});
-      var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
-      g.async=true; g.src='https://egoi.site/'+"{{settings.clientId}}"+'_'+"{{settings.domain}}"+'.js';
-      s.parentNode.insertBefore(g,s); 
+      if (domain) {
+        var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
+        g.async=true; g.src='https://egoi.site/'+encodeURIComponent(clientId)+'_'+encodeURIComponent(domain)+'.js';
+        s.parentNode.insertBefore(g,s);
+      }
 
 
       var d=document, g=d.createElement('script'), s=d.getElementsByTagName('script')[0];
       g.async=true; g.src='https://cdn-te.e-goi.com/tng/vtex-te.min.js';
-      g.setAttribute('client_id', "{{settings.clientId}}");
-      g.setAttribute('list_id', "{{settings.listId}}");
+      g.setAttribute('client_id', clientId);
+      g.setAttribute('list_id', listId);
       s.parentNode.insertBefore(g,s);     
 
       window.addEventListener('message', function(event) {

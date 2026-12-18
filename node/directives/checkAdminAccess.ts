@@ -1,11 +1,13 @@
-import type { GraphQLField } from 'graphql'
+import { GraphQLField } from 'graphql'
 import { defaultFieldResolver } from 'graphql'
 import { SchemaDirectiveVisitor } from 'graphql-tools'
 import { AuthenticationError, ForbiddenError } from '@vtex/api'
 
-const validateUser = async (ctx: Context) => {
+import { ValidatedToken } from '../utils/Identity'
+
+export const validateUser = async (ctx: Context) => {
   const {
-    vtex: { adminUserAuthToken, logger },
+    vtex: { adminUserAuthToken, account, logger },
     clients: { identity },
   } = ctx
 
@@ -13,12 +15,36 @@ const validateUser = async (ctx: Context) => {
     throw new AuthenticationError('No Token Was Provided')
   }
 
+  let token: ValidatedToken | undefined
+
   try {
-    await identity.validateToken(adminUserAuthToken)
+    token = await identity.validateToken(adminUserAuthToken)
   } catch (error) {
     logger.warn({
       error,
       message: 'Platform-UnauthorizedAccess',
+    })
+
+    throw new ForbiddenError('Unauthorized Access')
+  }
+
+  // The endpoint returns 200 for invalid, expired, store-audience or
+  // foreign-account tokens, so the body must be checked explicitly.
+  const { authStatus, audience, account: tokenAccount } = token || {}
+
+  const isValid =
+    authStatus === 'Success' &&
+    audience === 'admin' &&
+    typeof tokenAccount === 'string' &&
+    tokenAccount.toLowerCase() === account.toLowerCase()
+
+  if (!isValid) {
+    logger.warn({
+      message: 'Platform-UnauthorizedAccess',
+      authStatus,
+      audience,
+      tokenAccount,
+      account,
     })
 
     throw new ForbiddenError('Unauthorized Access')

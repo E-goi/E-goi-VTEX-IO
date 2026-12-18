@@ -2,10 +2,14 @@ import type { ServiceContext } from '@vtex/api'
 
 import type { Clients } from '../clients'
 import type { AppSettings } from '../typings/appSettings'
+import {
+  sanitizePixelSettings,
+  validateSettingsInput,
+} from '../utils/settingsValidation'
 
 export async function saveAppSettings(
   _: unknown,
-  args: any,
+  args: { input?: Partial<AppSettings> },
   context: ServiceContext<Clients>
 ): Promise<Boolean> {
   const {
@@ -18,21 +22,28 @@ export async function saveAppSettings(
     return false
   }
 
+  const input = args.input ?? {}
+
+  validateSettingsInput(input)
+
   const appSettings = ((await apps.getAppSettings(
     appId
   )) ?? {}) as AppSettings
 
   try {
-    appSettings.appKey = args.input.appKey ?? (appSettings.appKey ?? null)
-    appSettings.appToken = args.input.appToken ?? (appSettings.appToken ?? null)
-    appSettings.apikey = args.input.apikey ?? (appSettings.apikey ?? null)
-    appSettings.pixelActive = args.input.pixelActive ?? (appSettings.pixelActive ?? null)
-    appSettings.clientId = args.input.clientId ?? (appSettings.clientId ?? null)
-    appSettings.domain = args.input.domain ?? (appSettings.domain ?? null)
-    appSettings.listId = args.input.listId ?? (appSettings.listId ?? null)
-    appSettings.connectedSites = args.input.connectedSites ?? (appSettings.connectedSites ?? null)
-    appSettings.vtex = args.input.vtex ?? (appSettings.vtex ?? [])
-    appSettings.egoi = args.input.egoi ?? (appSettings.egoi ?? [])
+    appSettings.appKey = input.appKey ?? (appSettings.appKey ?? null)
+    appSettings.appToken = input.appToken ?? (appSettings.appToken ?? null)
+    appSettings.apikey = input.apikey ?? (appSettings.apikey ?? null)
+    appSettings.pixelActive = input.pixelActive ?? (appSettings.pixelActive ?? null)
+    appSettings.clientId = input.clientId ?? (appSettings.clientId ?? null)
+    appSettings.domain = input.domain ?? (appSettings.domain ?? null)
+    appSettings.listId = input.listId ?? (appSettings.listId ?? null)
+    appSettings.connectedSites = input.connectedSites ?? (appSettings.connectedSites ?? null)
+    appSettings.vtex = input.vtex ?? (appSettings.vtex ?? [])
+    appSettings.egoi = input.egoi ?? (appSettings.egoi ?? [])
+
+    // Values kept from storage were never validated by this resolver.
+    sanitizePixelSettings(appSettings)
 
     await apps.saveAppSettings(appId, appSettings)
 
